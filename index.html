@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="data:," />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" /> />
+    <link rel="manifest" href="manifest.webmanifest" /> />
+    <meta name="theme-color" content="#232038" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Color Book" />
+    <meta name="application-name" content="Color Book" />
+    <title>Color Book</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: "Fredoka", system-ui, sans-serif;
+        background:
+          radial-gradient(circle at 18% 22%, rgba(255,255,255,.10) 0 5px, transparent 6px),
+          radial-gradient(circle at 82% 68%, rgba(255,255,255,.08) 0 7px, transparent 8px),
+          radial-gradient(circle at 68% 12%, rgba(255,255,255,.07) 0 4px, transparent 5px),
+          radial-gradient(circle at 30% 84%, rgba(255,255,255,.08) 0 6px, transparent 7px),
+          linear-gradient(160deg, #2b2a55 0%, #232038 60%, #1b1930 100%);
+        background-size: 190px 190px, 240px 240px, 150px 150px, 210px 210px, 100% 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+        touch-action: manipulation;
+        -webkit-touch-callout: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      #stage {
+        height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom, 0px));
+        perspective: 1400px;
+      }
+
+      #book {
+        position: relative;
+        width: min(96vw, 460px);
+        height: min(94dvh, 660px);
+        max-height: 100%;
+      }
+
+      /* ---------- COVER ---------- */
+      #cover {
+        position: absolute; inset: 0;
+        border-radius: 16px 22px 22px 16px;
+        background: linear-gradient(155deg, #4cc9f0 0%, #4361ee 52%, #8338ec 100%);
+        box-shadow:
+          inset 10px 0 18px rgba(0,0,0,.28),
+          inset -3px 0 6px rgba(255,255,255,.25),
+          0 24px 50px rgba(0,0,0,.5);
+        padding: 20px 20px 22px 30px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-evenly;
+        cursor: pointer;
+        transform-origin: left center;
+        z-index: 3;
+      }
+      #cover::before {
+        content: "";
+        position: absolute; top: 0; bottom: 0; left: 10px; width: 3px;
+        background: rgba(0,0,0,.22);
+        border-radius: 2px;
+      }
+      .cover-title {
+        margin: 2px 0 14px;
+        text-align: center;
+        font-weight: 700;
+        font-size: clamp(2.9rem, 15vw, 4.6rem);
+        line-height: .98;
+        letter-spacing: .01em;
+        transform: rotate(-2.5deg);
+        text-shadow: 0 3px 0 rgba(0,0,0,.18);
+      }
+      .cover-title .w1 span:nth-child(1){color:#ffd93b}.cover-title .w1 span:nth-child(2){color:#ff8c42}
+      .cover-title .w1 span:nth-child(3){color:#ff5964}.cover-title .w1 span:nth-child(4){color:#8ee63e}
+      .cover-title .w1 span:nth-child(5){color:#ffe95e}
+      .cover-title .w2 span:nth-child(1){color:#8ee63e}.cover-title .w2 span:nth-child(2){color:#ffd93b}
+      .cover-title .w2 span:nth-child(3){color:#ff8c42}.cover-title .w2 span:nth-child(4){color:#ff5964}
+      .cover-pic {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        background: #fff;
+        border-radius: 14px;
+        padding: 8px;
+        box-shadow: inset 0 0 0 3px rgba(0,0,0,.08), 0 6px 14px rgba(0,0,0,.25);
+      }
+      .cover-pic svg { display: block; width: 100%; height: 100%; border-radius: 8px; }
+      #secretSpot {
+        position: absolute;
+        top: -6px; right: -6px;
+        width: 64px; height: 64px;
+        background: transparent;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+      }
+      .cover-crayons { display: flex; justify-content: center; gap: 14px; margin-top: 16px; }
+      .cover-crayons svg { display: block; }
+
+      #cover.opening { animation: coverOpen .55s ease-in forwards; }
+      #cover.closing { animation: coverClose .45s ease-out forwards; }
+      @keyframes coverOpen {
+        0% { transform: rotateY(0deg); opacity: 1; }
+        70% { opacity: 1; }
+        100% { transform: rotateY(-78deg); opacity: 0; }
+      }
+      @keyframes coverClose {
+        0% { transform: rotateY(-50deg); opacity: 0; }
+        100% { transform: rotateY(0deg); opacity: 1; }
+      }
+
+      /* ---------- PAGES ---------- */
+      #pageView {
+        position: absolute; inset: 0;
+        z-index: 2;
+        cursor: pointer;
+      }
+      .page-card {
+        position: absolute; inset: 0;
+        background: #fffdf6;
+        border-radius: 12px 18px 18px 12px;
+        box-shadow:
+          inset 8px 0 14px rgba(0,0,0,.07),
+          inset -14px 0 0 -10px rgba(0,0,0,.10),
+          inset -22px 0 0 -18px rgba(0,0,0,.07),
+          0 24px 50px rgba(0,0,0,.5);
+        padding: 8px 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transform-origin: left center;
+        overflow: hidden;
+      }
+      .page-card.anim { animation: pageIn .38s ease-out; }
+      @keyframes pageIn {
+        0% { transform: rotateY(30deg) translateX(18px); opacity: .3; }
+        100% { transform: rotateY(0deg) translateX(0); opacity: 1; }
+      }
+      #pageView.fading { animation: pageOut .3s ease-in forwards; }
+      @keyframes pageOut { to { opacity: 0; transform: scale(.97); } }
+
+      .page { display: none; width: 100%; height: 100%; align-items: center; justify-content: center; }
+      .page.on { display: flex; }
+      .page svg.drawing { width: 100%; height: 100%; max-height: 100%; transform: scale(1.09); }
+      /* Final appearance only: the coloured clown's face is shown bigger
+         than on every other page, so the red nose is a bigger ball too */
+      [data-phase="colored"] .page.clown-page svg.drawing { transform: scale(1.38); }
+
+      /* Layer visibility per phase */
+      .fills { display: none; }
+      .scribbles { display: none; }
+      [data-phase="colored"] .fills { display: block; }
+      [data-phase="scribble"] .scribbles { display: block; }
+      [data-phase="blank"] .drawing { visibility: hidden; }
+
+      .lines { fill: none; stroke: #22252a; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+      .lines .thin { stroke-width: 5; }
+      .pupil { fill: #22252a; stroke: none; }
+      /* Wax-crayon scribble layer: filled messy patches that spill outside
+         the outlines, heavy hatch strokes, and bare gaps left uncolored */
+      .scribbles .blob { stroke: none; }
+      .scribbles .hatch { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+      .scribbles .gap { fill: none; stroke: #fffdf6; stroke-linecap: round; }
+
+      /* Clown nose */
+      .nose-disc { fill: #ffffff; stroke: #22252a; stroke-width: 7; }
+      [data-phase="colored"] .nose-disc { fill: #e63946; }
+      .nose-shine { opacity: 0; }
+      [data-phase="colored"] .nose-shine { opacity: .85; }
+      #noseGroup { transition: transform .45s ease-in, opacity .45s ease-in; transform-box: fill-box; transform-origin: center; }
+      #noseGroup.gone { transform: scale(0) rotate(40deg); opacity: 0; }
+      #noseHit { fill: rgba(0,0,0,0); stroke: none; pointer-events: none; }
+      [data-phase="colored"] #noseHit { pointer-events: all; cursor: pointer; }
+
+      .hidden { display: none !important; }
+
+      /* ---------- SECRET MENU ---------- */
+      #menu {
+        position: fixed; inset: 0;
+        z-index: 10;
+        background: rgba(12, 12, 24, .62);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+      }
+      .menu-card {
+        background: #ffffff;
+        color: #23232e;
+        border-radius: 18px;
+        max-width: 520px;
+        width: 100%;
+        max-height: 88dvh;
+        overflow-y: auto;
+        padding: 24px 22px calc(20px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        box-shadow: 0 24px 60px rgba(0,0,0,.5);
+        font-size: 1.02rem;
+        line-height: 1.5;
+      }
+      .menu-card h2 { margin: 0 0 6px; font-size: 1.5rem; font-weight: 700; color: #3a2fbf; }
+      .menu-card h3 { margin: 20px 0 6px; font-size: 1.12rem; font-weight: 600; color: #8338ec; }
+      .menu-card p { margin: 6px 0; }
+      .menu-card ol { margin: 6px 0 6px 4px; padding-left: 22px; }
+      .menu-card li { margin: 7px 0; }
+      .menu-card strong { font-weight: 600; }
+      #closeMenu {
+        margin-top: 22px;
+        width: 100%;
+        min-height: 52px;
+        border: 0;
+        border-radius: 12px;
+        background: #4361ee;
+        color: #fff;
+        font-family: inherit;
+        font-size: 1.15rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      #closeMenu:active { background: #3450c8; }
+
+      /* ---------- INTRO MESSAGE (first open only) ---------- */
+      #intro {
+        position: fixed; inset: 0;
+        z-index: 11;
+        background: rgba(12, 12, 24, .45);
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding: 18px 18px calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      .intro-card {
+        background: #ffffff;
+        color: #23232e;
+        border-radius: 16px;
+        max-width: 520px;
+        width: 100%;
+        padding: 20px;
+        box-shadow: 0 18px 44px rgba(0,0,0,.45);
+        font-size: 1.02rem;
+        line-height: 1.45;
+        text-align: center;
+      }
+      .intro-card p { margin: 0 0 16px; }
+      .intro-btns { display: flex; flex-direction: column; gap: 8px; }
+      #introOk {
+        width: 100%;
+        min-height: 50px;
+        border: 0;
+        border-radius: 12px;
+        background: #4361ee;
+        color: #fff;
+        font-family: inherit;
+        font-size: 1.1rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      #introOk:active { background: #3450c8; }
+      #introNever {
+        width: 100%;
+        min-height: 44px;
+        border: 0;
+        border-radius: 12px;
+        background: transparent;
+        color: #55556a;
+        font-family: inherit;
+        font-size: .98rem;
+        font-weight: 500;
+        cursor: pointer;
+        text-decoration: underline;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Crayon texture filter: roughens the scribble layer edges like wax on paper -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <filter id="crayonTex" x="-8%" y="-8%" width="116%" height="116%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="4" seed="8" result="n"/>
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="8"/>
+        </filter>
+      </defs>
+    </svg>
+    <main id="stage" data-phase="outline">
+      <div id="book">
+
+        <!-- ================= COVER ================= -->
+        <div id="cover" role="button" aria-label="Copertina del libro">
+          <h1 class="cover-title">
+            <span class="w1"><span>C</span><span>o</span><span>l</span><span>o</span><span>r</span></span><br />
+            <span class="w2"><span>B</span><span>o</span><span>o</span><span>k</span></span>
+          </h1>
+          <div class="cover-pic">
+            <svg viewBox="0 0 320 240" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+              <rect x="0" y="0" width="320" height="240" fill="#dff4ff"/>
+              <!-- rainbow -->
+              <path d="M38 208 A122 122 0 0 1 282 208" fill="none" stroke="#ef476f" stroke-width="21"/>
+              <path d="M61 208 A99 99 0 0 1 259 208" fill="none" stroke="#ff9f1c" stroke-width="21"/>
+              <path d="M84 208 A76 76 0 0 1 236 208" fill="none" stroke="#ffd93b" stroke-width="21"/>
+              <path d="M107 208 A53 53 0 0 1 213 208" fill="none" stroke="#57cc5e" stroke-width="21"/>
+              <!-- hill -->
+              <path d="M0 206 C80 188 240 188 320 206 L320 240 L0 240 Z" fill="#57cc5e"/>
+              <!-- sun -->
+              <g stroke="#22252a" stroke-width="5" stroke-linecap="round">
+                <line x1="46" y1="14" x2="46" y2="26"/><line x1="20" y1="26" x2="28" y2="34"/>
+                <line x1="72" y1="26" x2="64" y2="34"/><line x1="14" y1="52" x2="26" y2="52"/>
+                <line x1="78" y1="52" x2="66" y2="52"/>
+              </g>
+              <circle cx="46" cy="52" r="21" fill="#ffd93b" stroke="#22252a" stroke-width="5"/>
+              <circle cx="39" cy="49" r="2.6" fill="#22252a"/><circle cx="53" cy="49" r="2.6" fill="#22252a"/>
+              <path d="M38 59 Q46 66 54 59" fill="none" stroke="#22252a" stroke-width="4" stroke-linecap="round"/>
+              <!-- clouds -->
+              <path d="M66 196 C66 184 78 178 87 182 C92 168 110 165 120 175 C133 171 145 181 143 193 C142 201 135 205 126 205 L78 205 C70 205 66 202 66 196 Z" fill="#ffffff" stroke="#22252a" stroke-width="5" stroke-linejoin="round"/>
+              <path d="M182 198 C182 188 192 183 200 186 C204 174 219 171 228 179 C239 176 249 184 248 194 C247 201 241 205 233 205 L192 205 C186 205 182 203 182 198 Z" fill="#ffffff" stroke="#22252a" stroke-width="5" stroke-linejoin="round"/>
+              <!-- the secret star -->
+              <polygon points="286,16 291.5,29 305,29.5 294.5,38 298,51.5 286,44 274,51.5 277.5,38 267,29.5 280.5,29" fill="#ffd93b" stroke="#22252a" stroke-width="4" stroke-linejoin="round"/>
+              <!-- flowers -->
+              <g stroke="#22252a" stroke-width="4" stroke-linecap="round">
+                <line x1="30" y1="228" x2="30" y2="216"/><line x1="292" y1="230" x2="292" y2="218"/>
+              </g>
+              <circle cx="30" cy="211" r="6" fill="#ff70a6" stroke="#22252a" stroke-width="4"/>
+              <circle cx="292" cy="213" r="6" fill="#ff70a6" stroke="#22252a" stroke-width="4"/>
+            </svg>
+            <button id="secretSpot" aria-label="Punto segreto"></button>
+          </div>
+          <div class="cover-crayons" aria-hidden="true">
+            <svg width="86" height="26" viewBox="0 0 86 26"><g transform="rotate(-8 43 13)"><rect x="14" y="8" width="58" height="11" rx="3" fill="#ef476f" stroke="#22252a" stroke-width="3"/><polygon points="72,8 86,13.5 72,19" fill="#ffe3c2" stroke="#22252a" stroke-width="3" stroke-linejoin="round"/><polygon points="80,11 86,13.5 80,16" fill="#ef476f"/></g></svg>
+            <svg width="86" height="26" viewBox="0 0 86 26"><g transform="rotate(5 43 13)"><rect x="14" y="8" width="58" height="11" rx="3" fill="#ffd93b" stroke="#22252a" stroke-width="3"/><polygon points="72,8 86,13.5 72,19" fill="#ffe3c2" stroke="#22252a" stroke-width="3" stroke-linejoin="round"/><polygon points="80,11 86,13.5 80,16" fill="#ffd93b"/></g></svg>
+            <svg width="86" height="26" viewBox="0 0 86 26"><g transform="rotate(-4 43 13)"><rect x="14" y="8" width="58" height="11" rx="3" fill="#4361ee" stroke="#22252a" stroke-width="3"/><polygon points="72,8 86,13.5 72,19" fill="#ffe3c2" stroke="#22252a" stroke-width="3" stroke-linejoin="round"/><polygon points="80,11 86,13.5 80,16" fill="#4361ee"/></g></svg>
+          </div>
+        </div>
+
+        <!-- ================= PAGES ================= -->
+        <div id="pageView" class="hidden" role="button" aria-label="Pagina del libro">
+          <div class="page-card" id="pageCard">
+
+            <!-- PAGE 1: FISH -->
+            <section class="page">
+              <svg class="drawing" viewBox="0 0 320 320" aria-hidden="true">
+                <g class="fills">
+                  <polygon points="248,160 302,104 302,216" fill="#ff8c42"/>
+                  <path d="M55 160 C55 105 115 75 175 75 C225 75 250 115 250 160 C250 205 225 245 175 245 C115 245 55 215 55 160 Z" fill="#ffd23f"/>
+                  <path d="M155 195 Q190 215 168 244 Q148 220 155 195 Z" fill="#ff8c42"/>
+                  <path d="M42 302 C30 270 54 250 42 222 C60 250 64 274 54 302 Z" fill="#39c25e"/>
+                  <path d="M280 302 C268 274 292 250 280 222 C298 250 302 274 292 302 Z" fill="#39c25e"/>
+                  <circle cx="36" cy="98" r="9" fill="#cdeffd"/>
+                  <circle cx="26" cy="64" r="6" fill="#cdeffd"/>
+                  <circle cx="52" cy="48" r="7" fill="#cdeffd"/>
+                </g>
+                <g class="lines">
+                  <path d="M55 160 C55 105 115 75 175 75 C225 75 250 115 250 160 C250 205 225 245 175 245 C115 245 55 215 55 160 Z"/>
+                  <polygon points="248,160 302,104 302,216"/>
+                  <path d="M140 96 Q120 160 140 224"/>
+                  <path d="M155 195 Q190 215 168 244 Q148 220 155 195 Z"/>
+                  <path d="M70 186 Q95 206 122 190"/>
+                  <circle cx="103" cy="140" r="11"/>
+                  <path d="M42 302 C30 270 54 250 42 222 C60 250 64 274 54 302 Z"/>
+                  <path d="M280 302 C268 274 292 250 280 222 C298 250 302 274 292 302 Z"/>
+                  <circle cx="36" cy="98" r="9"/><circle cx="26" cy="64" r="6"/><circle cx="52" cy="48" r="7"/>
+                </g>
+                <circle class="pupil" cx="103" cy="142" r="5"/>
+                <g class="scribbles" filter="url(#crayonTex)">
+                  <path class="blob" fill="#ff8c42" opacity=".8" d="M58 138 C80 92 150 66 214 82 C262 94 292 128 282 168 C272 210 214 240 152 232 C98 225 40 190 58 138 Z"/>
+                  <path class="blob" fill="#4cc9f0" opacity=".75" d="M18 84 C44 48 108 38 146 62 C176 80 168 116 128 128 C86 140 4 122 18 84 Z"/>
+                  <path class="blob" fill="#39c25e" opacity=".75" d="M70 236 C120 208 214 210 252 240 C272 262 224 296 156 296 C96 296 44 268 70 236 Z"/>
+                  <path class="blob" fill="#8338ec" opacity=".6" d="M196 118 C232 104 268 122 272 152 C276 182 240 202 208 190 C180 179 172 132 196 118 Z"/>
+                  <path class="hatch" stroke="#ef476f" stroke-width="14" opacity=".55" d="M84 158 l46 -20 M92 182 l50 -22 M104 205 l44 -18"/>
+                  <path class="hatch" stroke="#ffd93b" stroke-width="13" opacity=".6" d="M120 96 l40 -14 M140 116 l42 -14"/>
+                  <path class="hatch" stroke="#4361ee" stroke-width="13" opacity=".55" d="M238 150 l52 -16 M232 178 l56 -12"/>
+                  <path class="hatch" stroke="#ff70a6" stroke-width="11" opacity=".5" d="M64 128 l30 -10"/>
+                  <path class="gap" stroke-width="7" opacity=".5" d="M150 150 l34 -12 M170 205 l30 -10 M96 84 l26 -8"/>
+                </g>
+              </svg>
+            </section>
+
+            <!-- PAGE 2: SUN -->
+            <section class="page">
+              <svg class="drawing" viewBox="0 0 320 320" aria-hidden="true">
+                <g class="fills">
+                  <g fill="#ff9f1c">
+                    <path d="M160 26 L135 84 L185 84 Z"/>
+                    <path d="M160 26 L135 84 L185 84 Z" transform="rotate(45 160 160)"/>
+                    <path d="M160 26 L135 84 L185 84 Z" transform="rotate(90 160 160)"/>
+                    <path d="M160 26 L135 84 L185 84 Z" transform="rotate(135 160 160)"/>
+                    <path d="M160 26 L135 84 L185 84 Z" transform="rotate(180 160 160)"/>
+                    <path d="M160 26 L135 84 L185 84 Z" transform="rotate(225 160 160)"/>
+                    <path d="M160 26 L135 84 L185 84 Z" transform="rotate(270 160 160)"/>
+                    <path d="M160 26 L135 84 L185 84 Z" transform="rotate(315 160 160)"/>
+                  </g>
+                  <circle cx="160" cy="160" r="58" fill="#ffd93b"/>
+                  <circle cx="120" cy="174" r="9" fill="#ff9eb5"/>
+                  <circle cx="200" cy="174" r="9" fill="#ff9eb5"/>
+                  <path d="M-50 16 C-50 2 -38 -6 -28 -1 C-22 -16 -2 -20 8 -9 C22 -13 36 -2 33 13 C32 22 25 26 15 26 L-36 26 C-45 26 -50 22 -50 16 Z" fill="#d8ecff" transform="translate(62 268)"/>
+                  <path d="M-50 16 C-50 2 -38 -6 -28 -1 C-22 -16 -2 -20 8 -9 C22 -13 36 -2 33 13 C32 22 25 26 15 26 L-36 26 C-45 26 -50 22 -50 16 Z" fill="#d8ecff" transform="translate(258 268)"/>
+                </g>
+                <g class="lines">
+                  <path d="M160 26 L135 84 L185 84 Z"/>
+                  <path d="M160 26 L135 84 L185 84 Z" transform="rotate(45 160 160)"/>
+                  <path d="M160 26 L135 84 L185 84 Z" transform="rotate(90 160 160)"/>
+                  <path d="M160 26 L135 84 L185 84 Z" transform="rotate(135 160 160)"/>
+                  <path d="M160 26 L135 84 L185 84 Z" transform="rotate(180 160 160)"/>
+                  <path d="M160 26 L135 84 L185 84 Z" transform="rotate(225 160 160)"/>
+                  <path d="M160 26 L135 84 L185 84 Z" transform="rotate(270 160 160)"/>
+                  <path d="M160 26 L135 84 L185 84 Z" transform="rotate(315 160 160)"/>
+                  <circle cx="160" cy="160" r="58"/>
+                  <path d="M131 178 Q160 203 189 178"/>
+                  <circle cx="120" cy="174" r="9"/>
+                  <circle cx="200" cy="174" r="9"/>
+                  <path d="M-50 16 C-50 2 -38 -6 -28 -1 C-22 -16 -2 -20 8 -9 C22 -13 36 -2 33 13 C32 22 25 26 15 26 L-36 26 C-45 26 -50 22 -50 16 Z" transform="translate(62 268)"/>
+                  <path d="M-50 16 C-50 2 -38 -6 -28 -1 C-22 -16 -2 -20 8 -9 C22 -13 36 -2 33 13 C32 22 25 26 15 26 L-36 26 C-45 26 -50 22 -50 16 Z" transform="translate(258 268)"/>
+                </g>
+                <circle class="pupil" cx="139" cy="150" r="6"/>
+                <circle class="pupil" cx="181" cy="150" r="6"/>
+                <g class="scribbles" filter="url(#crayonTex)">
+                  <path class="blob" fill="#ffb703" opacity=".85" d="M84 108 C120 62 196 58 234 100 C268 138 258 204 214 232 C172 258 104 246 76 200 C52 162 58 140 84 108 Z"/>
+                  <path class="blob" fill="#ef476f" opacity=".7" d="M28 30 C70 8 128 20 140 52 C150 82 108 108 66 100 C28 93 2 58 28 30 Z"/>
+                  <path class="blob" fill="#4361ee" opacity=".75" d="M196 240 C240 214 300 226 308 258 C316 290 262 314 210 302 C168 292 160 262 196 240 Z"/>
+                  <path class="blob" fill="#06d6a0" opacity=".7" d="M14 236 C52 214 108 224 118 254 C128 284 84 310 40 300 C4 292 -14 262 14 236 Z"/>
+                  <path class="hatch" stroke="#fb8500" stroke-width="14" opacity=".6" d="M110 150 l52 -22 M118 182 l56 -20 M132 208 l44 -16"/>
+                  <path class="hatch" stroke="#8338ec" stroke-width="12" opacity=".6" d="M232 62 l40 -18 M224 92 l44 -16"/>
+                  <path class="hatch" stroke="#e63946" stroke-width="12" opacity=".55" d="M36 150 l40 -14 M44 178 l38 -12"/>
+                  <path class="gap" stroke-width="7" opacity=".5" d="M150 120 l30 -10 M205 265 l28 -8"/>
+                </g>
+              </svg>
+            </section>
+
+            <!-- PAGE 3: HOUSE -->
+            <section class="page">
+              <svg class="drawing" viewBox="0 0 320 320" aria-hidden="true">
+                <g class="fills">
+                  <rect x="204" y="98" width="27" height="48" fill="#c08552"/>
+                  <circle cx="219" cy="78" r="10" fill="#eef1f4"/>
+                  <circle cx="233" cy="55" r="13" fill="#eef1f4"/>
+                  <rect x="85" y="170" width="150" height="116" fill="#ffe29a"/>
+                  <path d="M62 176 L160 92 L258 176 Z" fill="#e4572e"/>
+                  <rect x="99" y="194" width="33" height="33" fill="#bde7ff"/>
+                  <rect x="188" y="194" width="33" height="33" fill="#bde7ff"/>
+                  <rect x="140" y="214" width="40" height="72" fill="#9c6644"/>
+                  <g stroke="#39c25e" stroke-width="6" fill="none" stroke-linecap="round">
+                    <path d="M28 288 l7 -16 l7 16"/><path d="M58 288 l7 -16 l7 16"/>
+                    <path d="M238 288 l7 -16 l7 16"/>
+                  </g>
+                  <line x1="278" y1="288" x2="278" y2="252" stroke="#39c25e" stroke-width="6" stroke-linecap="round"/>
+                  <g fill="#ff70a6">
+                    <circle cx="278" cy="228" r="8"/><circle cx="264" cy="238" r="8"/><circle cx="292" cy="238" r="8"/>
+                    <circle cx="269" cy="250" r="8"/><circle cx="287" cy="250" r="8"/>
+                  </g>
+                  <circle cx="278" cy="240" r="7" fill="#ffd93b"/>
+                </g>
+                <g class="lines">
+                  <rect x="204" y="98" width="27" height="48"/>
+                  <circle cx="219" cy="78" r="10"/>
+                  <circle cx="233" cy="55" r="13"/>
+                  <rect x="85" y="170" width="150" height="116"/>
+                  <path d="M62 176 L160 92 L258 176 Z"/>
+                  <rect x="99" y="194" width="33" height="33"/>
+                  <path class="thin" d="M115 194 V227 M99 210 H132"/>
+                  <rect x="188" y="194" width="33" height="33"/>
+                  <path class="thin" d="M204 194 V227 M188 210 H221"/>
+                  <rect x="140" y="214" width="40" height="72"/>
+                  <path d="M8 288 H312"/>
+                  <path d="M28 288 l7 -16 l7 16"/><path d="M58 288 l7 -16 l7 16"/>
+                  <path d="M238 288 l7 -16 l7 16"/>
+                  <path d="M278 288 C278 272 274 262 278 252"/>
+                  <circle cx="278" cy="228" r="8"/><circle cx="264" cy="238" r="8"/><circle cx="292" cy="238" r="8"/>
+                  <circle cx="269" cy="250" r="8"/><circle cx="287" cy="250" r="8"/>
+                  <circle cx="278" cy="240" r="7"/>
+                </g>
+                <circle class="pupil" cx="171" cy="252" r="4"/>
+                <g class="scribbles" filter="url(#crayonTex)">
+                  <path class="blob" fill="#e63946" opacity=".8" d="M40 180 C70 96 130 60 190 78 C238 92 276 138 268 176 C260 204 200 190 140 192 C84 194 28 208 40 180 Z"/>
+                  <path class="blob" fill="#ffd93b" opacity=".8" d="M52 196 C100 172 190 176 226 204 C254 226 232 272 176 284 C120 296 44 268 44 228 C44 214 46 202 52 196 Z"/>
+                  <path class="blob" fill="#39c25e" opacity=".75" d="M6 268 C80 248 240 250 312 268 C322 292 240 308 150 306 C70 304 -6 296 6 268 Z"/>
+                  <path class="blob" fill="#4cc9f0" opacity=".7" d="M196 182 C228 172 254 190 250 216 C246 242 208 250 188 232 C170 215 172 190 196 182 Z"/>
+                  <path class="hatch" stroke="#fb8500" stroke-width="13" opacity=".6" d="M96 128 l52 -26 M110 152 l56 -24"/>
+                  <path class="hatch" stroke="#8338ec" stroke-width="12" opacity=".55" d="M96 232 l44 -14 M104 256 l46 -12"/>
+                  <path class="hatch" stroke="#ff70a6" stroke-width="12" opacity=".6" d="M252 236 l40 -12 M246 262 l42 -10"/>
+                  <path class="hatch" stroke="#7f4f24" stroke-width="11" opacity=".5" d="M146 226 l30 -8 M148 252 l30 -8"/>
+                  <path class="gap" stroke-width="7" opacity=".5" d="M150 200 l28 -8 M120 282 l30 -6"/>
+                </g>
+              </svg>
+            </section>
+
+            <!-- PAGE 4: HOT-AIR BALLOON -->
+            <section class="page">
+              <svg class="drawing" viewBox="0 0 320 320" aria-hidden="true">
+                <g class="fills">
+                  <path d="M160 38 C215 38 246 78 246 124 C246 164 206 196 186 206 L134 206 C114 196 74 164 74 124 C74 78 105 38 160 38 Z" fill="#ff5964"/>
+                  <path d="M117 51 C99 94 99 160 128 201 L160 206 L160 38 C144 38 129 43 117 51 Z" fill="#ffd93b"/>
+                  <path d="M203 51 C221 94 221 160 192 201 L160 206 L160 38 C176 38 191 43 203 51 Z" fill="#ffd93b"/>
+                  <path d="M75 116 C118 134 202 134 245 116 L245 130 C202 148 118 148 75 130 Z" fill="#4cc9f0"/>
+                  <path d="M-50 16 C-50 2 -38 -6 -28 -1 C-22 -16 -2 -20 8 -9 C22 -13 36 -2 33 13 C32 22 25 26 15 26 L-36 26 C-45 26 -50 22 -50 16 Z" fill="#d8ecff" transform="translate(56 84) scale(.8)"/>
+                  <path d="M-50 16 C-50 2 -38 -6 -28 -1 C-22 -16 -2 -20 8 -9 C22 -13 36 -2 33 13 C32 22 25 26 15 26 L-36 26 C-45 26 -50 22 -50 16 Z" fill="#d8ecff" transform="translate(272 176) scale(.85)"/>
+                  <path d="M138 240 H182 L176 274 H144 Z" fill="#c08552"/>
+                  <rect x="133" y="232" width="54" height="11" fill="#9c6644"/>
+                </g>
+                <g class="lines">
+                  <path d="M160 38 C215 38 246 78 246 124 C246 164 206 196 186 206 L134 206 C114 196 74 164 74 124 C74 78 105 38 160 38 Z"/>
+                  <path d="M117 51 C99 94 99 160 128 201"/>
+                  <path d="M203 51 C221 94 221 160 192 201"/>
+                  <path d="M160 38 V206"/>
+                  <path d="M75 116 C118 134 202 134 245 116"/>
+                  <path d="M75 130 C118 148 202 148 245 130"/>
+                  <path class="thin" d="M140 206 L148 240 M180 206 L172 240"/>
+                  <rect x="133" y="232" width="54" height="11"/>
+                  <path d="M138 243 H182 L176 274 H144 Z"/>
+                  <path d="M-50 16 C-50 2 -38 -6 -28 -1 C-22 -16 -2 -20 8 -9 C22 -13 36 -2 33 13 C32 22 25 26 15 26 L-36 26 C-45 26 -50 22 -50 16 Z" transform="translate(56 84) scale(.8)"/>
+                  <path d="M-50 16 C-50 2 -38 -6 -28 -1 C-22 -16 -2 -20 8 -9 C22 -13 36 -2 33 13 C32 22 25 26 15 26 L-36 26 C-45 26 -50 22 -50 16 Z" transform="translate(272 176) scale(.85)"/>
+                  <path class="thin" d="M28 44 q8 -9 16 0 q8 -9 16 0"/>
+                  <path class="thin" d="M252 52 q8 -9 16 0 q8 -9 16 0"/>
+                </g>
+                <g class="scribbles" filter="url(#crayonTex)">
+                  <path class="blob" fill="#4cc9f0" opacity=".8" d="M62 84 C84 34 150 14 204 34 C246 50 262 92 240 118 C218 144 150 128 108 122 C70 118 48 112 62 84 Z"/>
+                  <path class="blob" fill="#ef476f" opacity=".8" d="M84 128 C140 104 236 106 268 140 C292 166 250 204 186 210 C124 216 60 176 84 128 Z"/>
+                  <path class="blob" fill="#ffd93b" opacity=".75" d="M44 108 C70 84 108 92 118 128 C128 164 104 204 70 200 C36 196 20 140 44 108 Z"/>
+                  <path class="blob" fill="#06d6a0" opacity=".7" d="M96 216 C140 196 208 200 232 226 C252 248 214 278 160 280 C110 282 72 244 96 216 Z"/>
+                  <path class="hatch" stroke="#8338ec" stroke-width="13" opacity=".6" d="M110 158 l56 -20 M122 184 l54 -16"/>
+                  <path class="hatch" stroke="#fb8500" stroke-width="12" opacity=".6" d="M222 96 l44 -18 M232 128 l46 -14"/>
+                  <path class="hatch" stroke="#ff70a6" stroke-width="11" opacity=".6" d="M140 246 l42 -12"/>
+                  <path class="gap" stroke-width="7" opacity=".5" d="M150 84 l30 -10 M120 236 l26 -8"/>
+                </g>
+              </svg>
+            </section>
+
+            <!-- PAGE 5: CLOWN -->
+            <section class="page clown-page">
+              <svg class="drawing" viewBox="0 0 320 320" aria-hidden="true">
+                <g class="fills">
+                  <circle cx="79" cy="158" r="14" fill="#ffe3c2"/>
+                  <circle cx="241" cy="158" r="14" fill="#ffe3c2"/>
+                  <g fill="#ff8c42">
+                    <circle cx="116" cy="72" r="21"/><circle cx="160" cy="60" r="23"/><circle cx="204" cy="72" r="21"/>
+                    <circle cx="86" cy="112" r="20"/><circle cx="234" cy="112" r="20"/>
+                    <circle cx="82" cy="152" r="17"/><circle cx="238" cy="152" r="17"/>
+                  </g>
+                  <circle cx="160" cy="152" r="79" fill="#ffe3c2"/>
+                  <circle cx="103" cy="188" r="13" fill="#ff9eb5"/>
+                  <circle cx="217" cy="188" r="13" fill="#ff9eb5"/>
+                  <circle cx="127" cy="136" r="10" fill="#ffffff"/>
+                  <circle cx="193" cy="136" r="10" fill="#ffffff"/>
+                  <path d="M160 248 L104 226 L104 272 Z" fill="#ef476f"/>
+                  <path d="M160 248 L216 226 L216 272 Z" fill="#4361ee"/>
+                  <circle cx="160" cy="249" r="12" fill="#ffd93b"/>
+                </g>
+                <g class="lines">
+                  <circle cx="79" cy="158" r="14"/>
+                  <circle cx="241" cy="158" r="14"/>
+                  <circle cx="116" cy="72" r="21"/><circle cx="160" cy="60" r="23"/><circle cx="204" cy="72" r="21"/>
+                  <circle cx="86" cy="112" r="20"/><circle cx="234" cy="112" r="20"/>
+                  <circle cx="82" cy="152" r="17"/><circle cx="238" cy="152" r="17"/>
+                  <circle cx="160" cy="152" r="79"/>
+                  <path d="M110 116 Q127 105 144 116"/>
+                  <path d="M176 116 Q193 105 210 116"/>
+                  <circle cx="127" cy="136" r="10"/>
+                  <circle cx="193" cy="136" r="10"/>
+                  <circle cx="103" cy="188" r="13"/>
+                  <circle cx="217" cy="188" r="13"/>
+                  <path d="M104 196 Q160 244 216 196"/>
+                  <path class="thin" d="M104 196 l-9 -6 M216 196 l9 -6"/>
+                  <path d="M160 248 L104 226 L104 272 Z"/>
+                  <path d="M160 248 L216 226 L216 272 Z"/>
+                  <circle cx="160" cy="249" r="12"/>
+                </g>
+                <circle class="pupil" cx="127" cy="139" r="4.5"/>
+                <circle class="pupil" cx="193" cy="139" r="4.5"/>
+                <g id="noseGroup">
+                  <circle class="nose-disc" cx="160" cy="168" r="38"/>
+                  <ellipse class="nose-shine" cx="146" cy="152" rx="11" ry="8" fill="#ffffff"/>
+                </g>
+                <circle id="noseHit" cx="160" cy="168" r="62" role="button" aria-label="Naso del pagliaccio"/>
+                <g class="scribbles" filter="url(#crayonTex)">
+                  <path class="blob" fill="#ff8c42" opacity=".85" d="M58 96 C76 40 140 16 196 30 C248 42 276 84 258 118 C240 152 180 128 128 126 C80 124 44 130 58 96 Z"/>
+                  <path class="blob" fill="#ff70a6" opacity=".7" d="M66 150 C84 108 140 92 176 112 C208 130 204 182 168 204 C132 226 66 202 66 150 Z"/>
+                  <path class="blob" fill="#ffd93b" opacity=".75" d="M196 108 C234 88 282 108 288 148 C294 188 246 216 208 198 C172 181 162 128 196 108 Z"/>
+                  <path class="blob" fill="#4361ee" opacity=".8" d="M84 232 C130 206 214 208 248 238 C272 260 224 292 160 292 C100 292 56 262 84 232 Z"/>
+                  <path class="blob" fill="#06d6a0" opacity=".6" d="M150 240 C190 224 232 240 234 264 C236 288 186 300 152 286 C122 274 118 254 150 240 Z"/>
+                  <path class="hatch" stroke="#e63946" stroke-width="13" opacity=".6" d="M96 74 l52 -20 M108 100 l54 -18"/>
+                  <path class="hatch" stroke="#4361ee" stroke-width="12" opacity=".55" d="M84 168 l40 -14 M92 194 l38 -12"/>
+                  <path class="hatch" stroke="#06d6a0" stroke-width="12" opacity=".55" d="M214 160 l36 -12"/>
+                  <path class="hatch" stroke="#8338ec" stroke-width="12" opacity=".6" d="M120 252 l44 -12 M140 272 l40 -10"/>
+                  <path class="gap" stroke-width="7" opacity=".5" d="M140 140 l26 -8 M110 236 l24 -6"/>
+                </g>
+              </svg>
+            </section>
+
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ================= INTRO MESSAGE ================= -->
+    <div id="intro" class="hidden">
+      <div class="intro-card">
+        <p>Per le istruzioni, premi la <strong>stellina</strong> in alto a destra nel disegno della copertina.</p>
+        <div class="intro-btns">
+          <button id="introOk" type="button">Ho capito</button>
+          <button id="introNever" type="button">Non visualizzare più</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SECRET MENU ================= -->
+    <div id="menu" class="hidden">
+      <div class="menu-card">
+        <h2>Istruzioni — Color Book</h2>
+        <p>Questo menù è solo per te: gli spettatori non devono mai vederlo.</p>
+
+        <h3>Il punto segreto</h3>
+        <p>Per aprire questo menù, tocca la <strong>stellina gialla in alto a destra</strong> nel disegno della copertina. Sembra un disegno come gli altri, nessuno ci fa caso. Per chiudere il menù e tornare alla copertina, tocca il pulsante «Chiudi» qui sotto.</p>
+
+        <h3>Come si sfoglia</h3>
+        <p>Tocca la <strong>copertina</strong> per aprire il libro. Dentro, tocca la <strong>pagina</strong> per passare alla pagina successiva. Quando sei sull'<strong>ultima pagina</strong> (il pagliaccio), un altro tocco <strong>chiude il libro</strong> e si torna alla copertina.</p>
+
+        <h3>La sequenza delle fasi</h3>
+        <p>Le fasi avanzano da sole, una a ogni chiusura e riapertura del libro. Non devi impostare niente: segui sempre questo giro.</p>
+        <ol>
+          <li><strong>Disegni da colorare.</strong> Alla prima apertura i disegni sono solo contornati, in bianco e nero. Mostrali ai bambini, poi chiudi il libro toccando l'ultima pagina.</li>
+          <li><strong>Scarabocchi.</strong> Fai «colorare» i bambini (mani in aria, bacchetta, come preferisci). Riapri il libro: gli stessi disegni sono tutti scarabocchiati, colorati male. Chiudi di nuovo il libro dall'ultima pagina.</li>
+          <li><strong>Pagine bianche.</strong> Riapri: le pagine sono tutte completamente bianche, i disegni sono spariti.</li>
+          <li><strong>Chiusura da sola.</strong> Nella fase delle pagine bianche, quando arrivi all'ultima pagina il libro <strong>si chiude da solo</strong> dopo un attimo: non toccare niente.</li>
+          <li><strong>Di nuovo da colorare.</strong> Riapri: i disegni sono tornati contornati come all'inizio. Falli colorare ancora una volta, chiudi il libro e riaprilo: stavolta i disegni sono <strong>colorati bene</strong>, con i colori pieni e ordinati.</li>
+          <li><strong>Il finale del naso.</strong> Arriva all'ultima pagina, nell'<strong>ultima apparizione</strong> del pagliaccio: è colorato e la sua <strong>faccia è più grande</strong> che nelle altre pagine, così anche il <strong>naso rosso</strong> è più grande, come una pallina. Qui la pagina <strong>resta fissa</strong>: non si sfoglia e non si chiude al primo tocco. <strong>Tocca in qualsiasi punto della pagina</strong> — sul naso o ovunque altro — e il naso <strong>sparisce</strong> dal disegno. In quel momento mostra il vero naso rosso che hai in mano. Poi <strong>tocca di nuovo la pagina, in qualsiasi punto</strong>: il libro si chiude e la routine <strong>riparte dall'inizio</strong> (alla prossima apertura si ricomincia dal punto 1).</li>
+        </ol>
+
+        <h3>Consigli</h3>
+        <p>Tieni il telefono in verticale e con la luminosità alta. Prima dello spettacolo, fai un giro di prova completo per prendere confidenza con i tocchi: copertina, pagine, ultima pagina per chiudere, naso del pagliaccio alla fine.</p>
+
+        <button id="closeMenu" type="button">Chiudi</button>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var PHASES = ["outline", "scribble", "blank", "outline", "colored"];
+        var stage = document.getElementById("stage");
+        var cover = document.getElementById("cover");
+        var pageView = document.getElementById("pageView");
+        var pageCard = document.getElementById("pageCard");
+        var pages = Array.prototype.slice.call(document.querySelectorAll(".page"));
+        var menu = document.getElementById("menu");
+        var noseGroup = document.getElementById("noseGroup");
+        var noseHit = document.getElementById("noseHit");
+
+        var phaseIdx = 0;        // phase of the current opening
+        var pageIdx = 0;         // 0..4 while the book is open
+        var bookOpen = false;
+        var busy = false;        // during open/close animations
+        var resetAfterClose = false; // nose finale: restart the routine
+        var blankTimer = null;
+        var swallowClickUntil = 0;
+
+        function phase() { return PHASES[phaseIdx]; }
+
+        function render() {
+          stage.setAttribute("data-phase", phase());
+          pages.forEach(function (p, i) { p.classList.toggle("on", bookOpen && i === pageIdx); });
+        }
+
+        function flipAnim() {
+          pageCard.classList.remove("anim");
+          void pageCard.offsetWidth;
+          pageCard.classList.add("anim");
+        }
+
+        function clearBlankTimer() {
+          if (blankTimer) { clearTimeout(blankTimer); blankTimer = null; }
+        }
+
+        function armBlankTimer() {
+          clearBlankTimer();
+          if (bookOpen && phase() === "blank" && pageIdx === pages.length - 1) {
+            blankTimer = setTimeout(function () { closeBook(); }, 1700);
+          }
+        }
+
+        function openBook() {
+          if (bookOpen || busy) return;
+          busy = true;
+          pageIdx = 0;
+          noseGroup.classList.remove("gone");
+          render();
+          cover.classList.remove("closing");
+          cover.classList.add("opening");
+          setTimeout(function () {
+            cover.classList.add("hidden");
+            cover.classList.remove("opening");
+            pageView.classList.remove("hidden", "fading");
+            bookOpen = true;
+            busy = false;
+            render();
+            flipAnim();
+            armBlankTimer();
+          }, 560);
+        }
+
+        function closeBook() {
+          if (!bookOpen || busy) return;
+          busy = true;
+          clearBlankTimer();
+          pageView.classList.add("fading");
+          setTimeout(function () {
+            bookOpen = false;
+            pageView.classList.add("hidden");
+            pageView.classList.remove("fading");
+            // advance the routine
+            if (resetAfterClose) { phaseIdx = 0; resetAfterClose = false; }
+            else { phaseIdx = (phaseIdx + 1) % PHASES.length; }
+            noseGroup.classList.remove("gone");
+            cover.classList.remove("hidden");
+            cover.classList.add("closing");
+            render();
+            setTimeout(function () {
+              cover.classList.remove("closing");
+              busy = false;
+            }, 460);
+          }, 300);
+        }
+
+        function isFinalePage() {
+          return phase() === "colored" && pageIdx === pages.length - 1;
+        }
+
+        function vanishNose() {
+          noseGroup.classList.add("gone");
+          resetAfterClose = true;
+        }
+
+        function nextPage() {
+          if (!bookOpen || busy) return;
+          // Finale: the last coloured clown page stays fixed. A tap
+          // anywhere on the page makes the nose vanish; once the nose
+          // is gone, a second tap anywhere closes the book and the
+          // routine restarts from the beginning.
+          if (isFinalePage()) {
+            if (!noseGroup.classList.contains("gone")) { vanishNose(); return; }
+            closeBook();
+            return;
+          }
+          if (pageIdx < pages.length - 1) {
+            pageIdx++;
+            render();
+            flipAnim();
+            armBlankTimer();
+          } else {
+            closeBook();
+          }
+        }
+
+        cover.addEventListener("click", function () { openBook(); });
+
+        pageView.addEventListener("click", function () {
+          if (Date.now() < swallowClickUntil) return;
+          nextPage();
+        });
+
+        // simple swipe = same as a tap (turn the page)
+        var touchX = null, touchY = null;
+        pageView.addEventListener("touchstart", function (e) {
+          var t = e.changedTouches[0];
+          touchX = t.clientX; touchY = t.clientY;
+        }, { passive: true });
+        pageView.addEventListener("touchend", function (e) {
+          if (touchX === null) return;
+          var t = e.changedTouches[0];
+          var dx = t.clientX - touchX, dy = t.clientY - touchY;
+          touchX = touchY = null;
+          if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) {
+            swallowClickUntil = Date.now() + 350;
+            nextPage();
+          }
+        }, { passive: true });
+
+        // The clown's red nose (finale): a tap on the nose itself is
+        // just one of the anywhere-on-the-page taps handled by
+        // nextPage(), so route it there and stop the page handler
+        // from firing twice.
+        noseHit.addEventListener("click", function (e) {
+          if (!bookOpen || busy) return;
+          if (!isFinalePage()) return;
+          e.stopPropagation();
+          nextPage();
+        });
+
+        // Secret menu: the little star on the cover drawing
+        document.getElementById("secretSpot").addEventListener("click", function (e) {
+          e.stopPropagation();
+          menu.classList.remove("hidden");
+        });
+        document.getElementById("closeMenu").addEventListener("click", function () {
+          menu.classList.add("hidden");
+        });
+
+        // Intro message: shown at open until the owner taps
+        // "Non visualizzare più" — that choice is saved on this
+        // device and the message never appears again. "Ho capito"
+        // just closes it for this time.
+        var intro = document.getElementById("intro");
+        var INTRO_KEY = "colorBook.hideIntro";
+        function hideIntro() { intro.classList.add("hidden"); }
+        document.getElementById("introOk").addEventListener("click", hideIntro);
+        document.getElementById("introNever").addEventListener("click", function () {
+          try { localStorage.setItem(INTRO_KEY, "1"); } catch (e) {}
+          hideIntro();
+        });
+        var introSuppressed = false;
+        try { introSuppressed = localStorage.getItem(INTRO_KEY) === "1"; } catch (e) {}
+        if (!introSuppressed) intro.classList.remove("hidden");
+
+        render();
+      })();
+    </script>
+  </body>
+</html>
